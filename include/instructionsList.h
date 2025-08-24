@@ -268,5 +268,12 @@ void ld_a_a16(Memory* mem, CPU* cpu);
 void ei(Memory* mem, CPU* cpu);
 void cp_n(Memory* mem, CPU* cpu);
 void rst_38h(Memory* mem, CPU* cpu);
+// Added unused opcode handlers
+void unused_eb(Memory*, CPU*);
+void unused_ec(Memory*, CPU*);
+void unused_ed(Memory*, CPU*);
+void unused_f4(Memory*, CPU*);
+void unused_fc(Memory*, CPU*);
+void unused_fd(Memory*, CPU*);
 
 #endif

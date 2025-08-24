@@ -1,17 +1,20 @@
+#define _POSIX_C_SOURCE 199309L //including this fixes clock_gettime error on linux somehow idk at this point im losing my mind
+
 #include "gameboy.h"
 #include "cpu.h"
 #include "memory.h"
 #include "instructions.h"
 #include "timer.h"
 #include "interrupt.h"
+#include "log.h" 
 
 #include <unistd.h>
-#include <sys/time.h>
+#include <time.h>
 #include <stdio.h>
 
 const double FRAME_DURATION_MS = 1000.0 / 60.0;
 const int cyclesPerFrame = 4194304 / 60;
-int debug = 1;
+int debug = 0;
 
 void gameboy_init(GameBoy* gb, const char* rom_filename) {
     cpu_init(&gb->cpu);
@@ -22,7 +25,7 @@ void gameboy_init(GameBoy* gb, const char* rom_filename) {
 }
 
 uint8_t fetch_opcode(GameBoy* gb) {
-    if(debug) printf("PC at: 0x%04X\n", gb->cpu.pc);
+    if(debug) LOGD("PC at: 0x%04X\n", gb->cpu.pc);
     return read_memory_byte(&gb->mem, gb->cpu.pc);
 }
 
@@ -45,39 +48,45 @@ static int execute_and_get_cycles(GameBoy* gb, uint8_t opcode) {
     }
 
     if (old_pc == gb->cpu.pc && op.bytes == 0) {
-        printf("Warning: PC did not advance and instruction length is 0. Possible infinite loop or jump?\n");
+        LOGW("Warning: PC did not advance and instruction length is 0. Possible infinite loop or jump?\n");
         debug = 1;
     }
 
     return op.cycles;
 }
 
+// Helper to compute difference in nanoseconds between two timespecs (end - start)
+static inline long long timespec_diff_ns(const struct timespec* start, const struct timespec* end) {
+    return (long long)(end->tv_sec - start->tv_sec) * 1000000000LL + (long long)(end->tv_nsec - start->tv_nsec);
+}
+
 void gameboy_run(GameBoy* gb) {
-    printf("Starting gameboy_run...\n");
+    LOGI("Starting gameboy_run...\n");
 
     int frameCount = 0;
     
-    struct timeval frame_start, current_time;
-    struct timeval time_start, time_last_checkpoint, time_fin;
+    struct timespec frame_start_ts, current_ts;
+    struct timespec time_last_checkpoint_ts, time_fin_ts;
     
-    long frame_time_us;
+    long long frame_time_ns;
 
-    if(debug) printf("Calculating timing parameters...\n");
+    if(debug) LOGD("Calculating timing parameters...\n");
     
-    gettimeofday(&time_start, NULL);
-    gettimeofday(&time_last_checkpoint, NULL);  
+    clock_gettime(CLOCK_MONOTONIC, &time_last_checkpoint_ts);  
     gb->running = 1;
 
-    if(debug) printf("Entering main emulation loop...\n");
+    if(debug) LOGD("Entering main emulation loop...\n");
+
+    // Target frame time in nanoseconds (1/60 second)
+    const long long TARGET_FRAME_TIME_NS = (long long)(1000000000.0 / 60.0); // ~16,666,666 ns
 
     while (gb->running) {
-        gettimeofday(&frame_start, NULL);
+        clock_gettime(CLOCK_MONOTONIC, &frame_start_ts);
         int frameCycles = 0;
 
-        if(debug) printf("Starting new frame %d\n", frameCount + 1);
+        if(debug) LOGD("Starting new frame %d\n", frameCount + 1);
 
         while (frameCycles < cyclesPerFrame) {
-            // Apply delayed EI enable (EI sets ime_enable_pending=2; after next instruction executed IME=1)
             if (gb->cpu.ime_enable_pending) {
                 gb->cpu.ime_enable_pending--;
                 if (gb->cpu.ime_enable_pending == 0) {
@@ -93,27 +102,25 @@ void gameboy_run(GameBoy* gb) {
 
         frameCount++;
 
-        gettimeofday(&current_time, NULL);
-        frame_time_us = (current_time.tv_sec - frame_start.tv_sec) * 1000000 + (current_time.tv_usec - frame_start.tv_usec);
+        clock_gettime(CLOCK_MONOTONIC, &current_ts);
+        frame_time_ns = timespec_diff_ns(&frame_start_ts, &current_ts);
 
-        long target_frame_time_us = FRAME_DURATION_MS * 1000; 
-
-        if (frame_time_us < target_frame_time_us) {
-            usleep(target_frame_time_us - frame_time_us);
+        if (frame_time_ns < TARGET_FRAME_TIME_NS) {
+            long long remaining = TARGET_FRAME_TIME_NS - frame_time_ns;
+            struct timespec sleep_ts;
+            sleep_ts.tv_sec = remaining / 1000000000LL;
+            sleep_ts.tv_nsec = remaining % 1000000000LL;
+            nanosleep(&sleep_ts, NULL);
         } else if(debug) {
-            printf("Frame over time: %ld us\n", frame_time_us);
+            LOGD("Frame over time: %lld ns\n", frame_time_ns);
         }
 
         if (frameCount % 60 == 0) {
-            gettimeofday(&time_fin, NULL);
-
-            long batch_time_us = (time_fin.tv_sec - time_last_checkpoint.tv_sec) * 1000000 + (time_fin.tv_usec - time_last_checkpoint.tv_usec);
-
-            double avg_frame_time_ms = batch_time_us / 60.0 / 1000.0;
-            printf("Batch time: %f s", batch_time_us/1000000.0);
-            printf("Frames %d–%d: avg frame time = %.2f ms\n", frameCount - 59, frameCount, avg_frame_time_ms);
-
-            time_last_checkpoint = time_fin;
+            clock_gettime(CLOCK_MONOTONIC, &time_fin_ts);
+            long long batch_time_ns = timespec_diff_ns(&time_last_checkpoint_ts, &time_fin_ts);
+            double avg_frame_time_ms = (batch_time_ns / 60.0) / 1000000.0;
+            LOGI("Batch time: %.3f s Frames %d–%d: avg frame time = %.2f ms\n", batch_time_ns / 1000000000.0, frameCount - 59, frameCount, avg_frame_time_ms);
+            time_last_checkpoint_ts = time_fin_ts;
         }
     }
 }

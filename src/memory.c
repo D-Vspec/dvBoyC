@@ -4,6 +4,10 @@
 #include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
+#include <ctype.h>
+
+int gb_current_test = 0;
+int gb_trigger_debug = 0;
 
 static int is_mbc1(const Memory* memory) {
   switch (memory->cart_type) {
@@ -315,9 +319,38 @@ void write_memory_byte(Memory* RAM, uint16_t address, uint8_t value){
   if (address == 0xFF02) { // Serial transfer control
     RAM->data[address] = value;
     if ((value & 0x81) == 0x81) { // internal clock transfer start
+      static char serial_digits[3] = {0};
+      static int digit_index = 0;
       uint8_t out = RAM->data[0xFF01];
+      static char serial_history[5] = {0};
+      if (isdigit(out)) {
+        if (digit_index < 2) {
+          serial_digits[digit_index++] = (char)out;
+          serial_digits[digit_index] = '\0';
+        } else {
+          digit_index = 0;
+        }
+      } else if (out == ':') {
+        if (digit_index > 0) {
+          int test_num = 0;
+          for (int i = 0; i < digit_index; ++i) {
+            test_num = test_num * 10 + (serial_digits[i] - '0');
+          }
+          gb_current_test = test_num;
+        }
+        digit_index = 0;
+      } else if (!isspace(out)) {
+        digit_index = 0;
+      }
       putchar(out);
       fflush(stdout);
+      memmove(serial_history, serial_history + 1, sizeof(serial_history) - 1);
+      serial_history[sizeof(serial_history) - 1] = (char)out;
+      if (memcmp(serial_history, "05:07", 5) == 0) {
+        gb_trigger_debug = 5;
+      } else if (memcmp(serial_history, "07:07", 5) == 0) {
+        gb_trigger_debug = 7;
+      }
       RAM->data[address] = 0; // mark transfer complete
     }
     return;

@@ -9,13 +9,11 @@ struct PPU;
 
 typedef struct Memory {
   uint8_t data[0x10000];
-  // Pointers to timer and interrupt flag owned by CPU for memory-mapped IO
   Timer* timer;
   uint8_t* IF; // Interrupt Flag register (0xFF0F)
   uint8_t* IE; // Interrupt Enable register (0xFFFF)
   struct PPU* ppu;
 
-  // Cartridge / banking metadata
   uint8_t* rom_data;
   size_t rom_size;
   uint16_t rom_bank_count;
@@ -42,5 +40,8 @@ void write_memory_byte(Memory* RAM, uint16_t address, uint8_t value);
 uint16_t read_memory_word(Memory* RAM, uint16_t address);
 void write_memory_word(Memory* RAM, uint16_t address, uint16_t value);
 int load_rom(Memory* memory, const char* filename);
+
+extern int gb_current_test;
+extern int gb_trigger_debug;
 
 #endif /* ifndef MEMORY_H */

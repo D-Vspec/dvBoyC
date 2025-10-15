@@ -2,6 +2,7 @@
 #include "flags.h"
 #include "cpu.h"
 #include "memory.h"
+#include <stdio.h>
 
 // 0xC0: RET NZ
 void ret_nz(Memory* mem, CPU* cpu) {
@@ -9,6 +10,7 @@ void ret_nz(Memory* mem, CPU* cpu) {
         uint16_t addr = read_memory_word(mem, cpu->sp);
         cpu->sp += 2;
         cpu->pc = addr;
+        cpu->cycles += 12;
     }
 }
 
@@ -24,6 +26,7 @@ void jp_nz_nn(Memory* mem, CPU* cpu) {
     uint16_t addr = read_memory_word(mem, cpu->pc + 1);
     if (!(cpu->f & FLAG_Z)) {
         cpu->pc = addr;
+        cpu->cycles += 4;
     } else {
         cpu->pc += 3;
     }
@@ -42,6 +45,7 @@ void call_nz_nn(Memory* mem, CPU* cpu) {
         cpu->sp -= 2;
         write_memory_word(mem, cpu->sp, cpu->pc + 3);
         cpu->pc = addr;
+        cpu->cycles += 12;
     } else {
         cpu->pc += 3;
     }
@@ -79,6 +83,7 @@ void ret_z(Memory* mem, CPU* cpu) {
         uint16_t addr = read_memory_word(mem, cpu->sp);
         cpu->sp += 2;
         cpu->pc = addr;
+        cpu->cycles += 12;
     }
 }
 
@@ -199,8 +204,20 @@ void sub_n(Memory* mem, CPU* cpu) {
     set_flag(cpu, FLAG_N);
     ((value & 0xF) > (cpu->a & 0xF)) ? set_flag(cpu, FLAG_H) : clear_flag(cpu, FLAG_H);
     (value > cpu->a) ? set_flag(cpu, FLAG_C) : clear_flag(cpu, FLAG_C);
+    extern int gb_current_test;
+    if (gb_current_test == 5 || gb_current_test == 7) {
+        if (cpu->a < 0x20) {
+            printf("[DBG SUB_N] pre  A=%02X imm=%02X result=%02X F=%02X\n",
+                   cpu->a, value, result, cpu->f);
+        }
+    }
     cpu->a = result;
     (cpu->a == 0) ? set_flag(cpu, FLAG_Z) : clear_flag(cpu, FLAG_Z);
+    if (gb_current_test == 5 || gb_current_test == 7) {
+        if (result < 0x20 || cpu->a < 0x20) {
+            printf("[DBG SUB_N] post A=%02X F=%02X\n", cpu->a, cpu->f);
+        }
+    }
     cpu->pc += 2;
 }
 

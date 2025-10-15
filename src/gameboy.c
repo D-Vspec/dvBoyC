@@ -16,6 +16,8 @@ const double FRAME_DURATION_MS = 1000.0 / 60.0;
 const int cyclesPerFrame = 4194304 / 60;
 int debug = 0;
 static unsigned long long instruction_counter = 0;
+extern int gb_current_test;
+extern int gb_trigger_debug;
 
 int gameboy_init(GameBoy* gb, const char* rom_filename) {
     if (!gb) {
@@ -87,6 +89,7 @@ static int execute_and_get_cycles(GameBoy* gb, uint8_t opcode) {
 
     if(debug) printf("0x%02X  %s\n", effective_opcode, op.mnemonic);
     uint16_t old_pc = gb->cpu.pc;
+    gb->cpu.cycles = 0;
     op.handler(&gb->mem, &gb->cpu);
 
     if (gb->cpu.pc == old_pc) {
@@ -98,7 +101,7 @@ static int execute_and_get_cycles(GameBoy* gb, uint8_t opcode) {
         debug = 1;
     }
 
-    return op.cycles;
+    return op.cycles + gb->cpu.cycles;
 }
 
 // Helper to compute difference in nanoseconds between two timespecs (end - start)
@@ -130,6 +133,8 @@ void gameboy_run(GameBoy* gb) {
         clock_gettime(CLOCK_MONOTONIC, &frame_start_ts);
         int frameCycles = 0;
 
+        static int debug_budget = 0;
+
         if(debug) LOGD("Starting new frame %d\n", frameCount + 1);
 
         while (frameCycles < cyclesPerFrame && gb->running) {
@@ -149,6 +154,19 @@ void gameboy_run(GameBoy* gb) {
             }
             uint8_t opcode = fetch_opcode(gb);
             int opCycles = execute_and_get_cycles(gb, opcode);
+            if (debug_budget > 0) {
+                debug_budget--;
+                if (debug_budget == 0) {
+                    debug = 0;
+                    printf("[DEBUG] Trace budget exhausted, disabling trace\n");
+                }
+            }
+            if (gb_trigger_debug && debug == 0) {
+                debug = 1;
+                debug_budget = 200;
+                printf("\n[DEBUG] Triggered trace for test %02d\n", gb_trigger_debug);
+                gb_trigger_debug = 0;
+            }
             timer_update(&gb->cpu.timer, opCycles, &gb->cpu.IF);
             ppu_step(&gb->ppu, opCycles);
             frameCycles += opCycles;

@@ -1,4 +1,5 @@
 #include "memory.h"
+#include "ppu.h"
 #include <stdio.h>
 #include <stdint.h>
 #include <stdlib.h>
@@ -9,7 +10,12 @@ void memory_init(Memory* RAM, Timer* timer, uint8_t* IF, uint8_t* IE){
   RAM->timer = timer;
   RAM->IF = IF;
   RAM->IE = IE;
+  RAM->ppu = NULL;
   printf("Initialized empty RAM\n");
+}
+
+void memory_set_ppu(Memory* RAM, PPU* ppu) {
+  RAM->ppu = ppu;
 }
 
 int load_rom(Memory* RAM, const char* filename) {
@@ -65,6 +71,10 @@ uint8_t read_memory_byte(Memory* RAM, uint16_t address){
   } else if (address == 0xFFFF) { // IE
     return *(RAM->IE) | 0xE0; // upper 3 bits set
   }
+  if (RAM->ppu && address >= 0xFF40 && address <= 0xFF4B) {
+    return ppu_read_io(RAM->ppu, address);
+  }
+
   return RAM->data[address];
 }
 
@@ -88,7 +98,20 @@ void write_memory_byte(Memory* RAM, uint16_t address, uint8_t value){
   } else if (address == 0xFFFF) { // IE
     *(RAM->IE) = value & 0x1F;
     return;
+  } else if (address == 0xFF46) { // DMA transfer to OAM
+    uint16_t source = (uint16_t)value << 8;
+    for (int i = 0; i < 0xA0; ++i) {
+      uint8_t byte = read_memory_byte(RAM, source + i);
+      RAM->data[0xFE00 + i] = byte;
+    }
+    return;
   }
+
+  if (RAM->ppu && address >= 0xFF40 && address <= 0xFF4B) {
+    ppu_write_io(RAM->ppu, address, value);
+    return;
+  }
+
   RAM->data[address] = value;
 }
 

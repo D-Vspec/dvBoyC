@@ -321,6 +321,9 @@ void write_memory_byte(Memory* RAM, uint16_t address, uint8_t value){
     if ((value & 0x81) == 0x81) { // internal clock transfer start
       static char serial_digits[3] = {0};
       static int digit_index = 0;
+      static int expecting_result = 0;
+      static char result_chars[3] = {0};
+      static int result_index = 0;
       uint8_t out = RAM->data[0xFF01];
       static char serial_history[5] = {0};
       if (isdigit(out)) {
@@ -339,8 +342,23 @@ void write_memory_byte(Memory* RAM, uint16_t address, uint8_t value){
           gb_current_test = test_num;
         }
         digit_index = 0;
+        expecting_result = 1;
+        result_index = 0;
       } else if (!isspace(out)) {
         digit_index = 0;
+      }
+      if (expecting_result && !isspace(out) && out != ':') {
+        if (result_index < 2) {
+          result_chars[result_index++] = (char)out;
+          if (result_index == 2) {
+            result_chars[2] = '\0';
+            if (strcmp(result_chars, "ok") != 0 && gb_current_test != 0) {
+              printf("\n[SERIAL] Test %02d reported %s\n", gb_current_test, result_chars);
+              gb_trigger_debug = gb_current_test;
+            }
+            expecting_result = 0;
+          }
+        }
       }
       putchar(out);
       fflush(stdout);

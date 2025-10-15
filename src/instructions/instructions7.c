@@ -58,12 +58,14 @@ void rst_20h(Memory* mem, CPU* cpu) {
 void add_sp_s8(Memory* mem, CPU* cpu) {
     int8_t s8 = (int8_t)read_memory_byte(mem, cpu->pc + 1);
     uint16_t sp = cpu->sp;
-    uint16_t result = sp + s8;
+    uint16_t result = (uint16_t)(sp + s8);
+    uint16_t signed_offset = (uint16_t)(int16_t)s8;
+
     clear_flag(cpu, FLAG_Z);
     clear_flag(cpu, FLAG_N);
-    uint8_t offset = (uint8_t)s8;
-    (((sp & 0x0F) + (offset & 0x0F)) > 0x0F) ? set_flag(cpu, FLAG_H) : clear_flag(cpu, FLAG_H);
-    (((sp & 0xFF) + offset) > 0xFF) ? set_flag(cpu, FLAG_C) : clear_flag(cpu, FLAG_C);
+    ((sp ^ result ^ signed_offset) & 0x10) ? set_flag(cpu, FLAG_H) : clear_flag(cpu, FLAG_H);
+    ((sp ^ result ^ signed_offset) & 0x100) ? set_flag(cpu, FLAG_C) : clear_flag(cpu, FLAG_C);
+
     cpu->sp = result;
     cpu->pc += 2;
 }

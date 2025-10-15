@@ -99,6 +99,7 @@ void jp_z_nn(Memory* mem, CPU* cpu) {
     uint16_t addr = read_memory_word(mem, cpu->pc + 1);
     if (cpu->f & FLAG_Z) {
         cpu->pc = addr;
+        cpu->cycles += 4;
     } else {
         cpu->pc += 3;
     }
@@ -116,6 +117,7 @@ void call_z_nn(Memory* mem, CPU* cpu) {
         cpu->sp -= 2;
         write_memory_word(mem, cpu->sp, cpu->pc + 3);
         cpu->pc = addr;
+        cpu->cycles += 12;
     } else {
         cpu->pc += 3;
     }
@@ -131,14 +133,21 @@ void call_nn(Memory* mem, CPU* cpu) {
 
 // 0xCE: ADC A,n
 void adc_a_n(Memory* mem, CPU* cpu) {
+    uint8_t original_a = cpu->a;
     uint8_t value = read_memory_byte(mem, cpu->pc + 1);
     uint8_t carry = (cpu->f & FLAG_C) ? 1 : 0;
-    uint16_t result = cpu->a + value + carry;
+    uint16_t result = (uint16_t)original_a + value + carry;
     clear_flag(cpu, FLAG_N);
-    (((cpu->a & 0xF) + (value & 0xF) + carry) > 0xF) ? set_flag(cpu, FLAG_H) : clear_flag(cpu, FLAG_H);
+    (((original_a & 0xF) + (value & 0xF) + carry) > 0xF) ? set_flag(cpu, FLAG_H) : clear_flag(cpu, FLAG_H);
     (result > 0xFF) ? set_flag(cpu, FLAG_C) : clear_flag(cpu, FLAG_C);
     cpu->a = (uint8_t)result;
     (cpu->a == 0) ? set_flag(cpu, FLAG_Z) : clear_flag(cpu, FLAG_Z);
+    extern int gb_current_test;
+    extern int debug;
+    if (debug && (gb_current_test == 3 || gb_current_test == 9)) {
+        printf("[TRACE ADC] A=%02X val=%02X carry=%u -> %02X F=%02X\n",
+               original_a, value, carry, cpu->a, cpu->f);
+    }
     cpu->pc += 2;
 }
 
@@ -155,6 +164,7 @@ void ret_nc(Memory* mem, CPU* cpu) {
         uint16_t addr = read_memory_word(mem, cpu->sp);
         cpu->sp += 2;
         cpu->pc = addr;
+        cpu->cycles += 12;
     }
 }
 
@@ -199,24 +209,19 @@ void push_de(Memory* mem, CPU* cpu) {
 
 // 0xD6: SUB n
 void sub_n(Memory* mem, CPU* cpu) {
+    uint8_t original_a = cpu->a;
     uint8_t value = read_memory_byte(mem, cpu->pc + 1);
-    uint8_t result = cpu->a - value;
+    uint8_t result = (uint8_t)(original_a - value);
     set_flag(cpu, FLAG_N);
-    ((value & 0xF) > (cpu->a & 0xF)) ? set_flag(cpu, FLAG_H) : clear_flag(cpu, FLAG_H);
-    (value > cpu->a) ? set_flag(cpu, FLAG_C) : clear_flag(cpu, FLAG_C);
-    extern int gb_current_test;
-    if (gb_current_test == 5 || gb_current_test == 7) {
-        if (cpu->a < 0x20) {
-            printf("[DBG SUB_N] pre  A=%02X imm=%02X result=%02X F=%02X\n",
-                   cpu->a, value, result, cpu->f);
-        }
-    }
+    ((original_a & 0xF) < (value & 0xF)) ? set_flag(cpu, FLAG_H) : clear_flag(cpu, FLAG_H);
+    (value > original_a) ? set_flag(cpu, FLAG_C) : clear_flag(cpu, FLAG_C);
     cpu->a = result;
-    (cpu->a == 0) ? set_flag(cpu, FLAG_Z) : clear_flag(cpu, FLAG_Z);
-    if (gb_current_test == 5 || gb_current_test == 7) {
-        if (result < 0x20 || cpu->a < 0x20) {
-            printf("[DBG SUB_N] post A=%02X F=%02X\n", cpu->a, cpu->f);
-        }
+    (result == 0) ? set_flag(cpu, FLAG_Z) : clear_flag(cpu, FLAG_Z);
+    extern int gb_current_test;
+    extern int debug;
+    if (debug && (gb_current_test == 3 || gb_current_test == 9)) {
+        printf("[TRACE SUB] A=%02X val=%02X -> %02X F=%02X\n",
+               original_a, value, result, cpu->f);
     }
     cpu->pc += 2;
 }

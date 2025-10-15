@@ -202,7 +202,7 @@ void init_regular_opcode_table(void) {
     regular_opcode_table[0xBE] = (Opcode){ cp_hl, 1, 8, "CP (HL)" };
     regular_opcode_table[0xBF] = (Opcode){ cp_a, 1, 4, "CP A" };
 
-    regular_opcode_table[0xC0] = (Opcode){ ret_nz, 1, 20, "RET NZ" };
+    regular_opcode_table[0xC0] = (Opcode){ ret_nz, 1, 8, "RET NZ" };
     regular_opcode_table[0xC1] = (Opcode){ pop_bc, 1, 12, "POP BC" };
     regular_opcode_table[0xC2] = (Opcode){ jp_nz_nn, 3, 12, "JP NZ,nn" };
     regular_opcode_table[0xC3] = (Opcode){ jp_nn, 3, 12, "JP nn" };
@@ -210,7 +210,7 @@ void init_regular_opcode_table(void) {
     regular_opcode_table[0xC5] = (Opcode){ push_bc, 1, 8, "PUSH BC" };
     regular_opcode_table[0xC6] = (Opcode){ add_a_n, 2, 8, "ADD A,n" };
     regular_opcode_table[0xC7] = (Opcode){ rst_00h, 1, 16, "RST 00h" };
-    regular_opcode_table[0xC8] = (Opcode){ ret_z, 1, 20, "RET Z" };
+    regular_opcode_table[0xC8] = (Opcode){ ret_z, 1, 8, "RET Z" };
     regular_opcode_table[0xC9] = (Opcode){ ret, 1, 16, "RET" };
     regular_opcode_table[0xCA] = (Opcode){ jp_z_nn, 3, 12, "JP Z,nn" };
     regular_opcode_table[0xCB] = (Opcode){ prefix_cb, 1, 4, "PREFIX CB" };
@@ -218,7 +218,7 @@ void init_regular_opcode_table(void) {
     regular_opcode_table[0xCD] = (Opcode){ call_nn, 3, 12, "CALL nn" };
     regular_opcode_table[0xCE] = (Opcode){ adc_a_n, 2, 8, "ADC A,n" };
     regular_opcode_table[0xCF] = (Opcode){ rst_08h, 1, 16, "RST 08h" };
-    regular_opcode_table[0xD0] = (Opcode){ ret_nc, 1, 20, "RET NC" };
+    regular_opcode_table[0xD0] = (Opcode){ ret_nc, 1, 8, "RET NC" };
     regular_opcode_table[0xD1] = (Opcode){ pop_de, 1, 12, "POP DE" };
     regular_opcode_table[0xD2] = (Opcode){ jp_nc_nn, 3, 12, "JP NC,nn" };
     regular_opcode_table[0xD3] = (Opcode){ unused_d3, 1, 4, "D3" };
@@ -226,7 +226,7 @@ void init_regular_opcode_table(void) {
     regular_opcode_table[0xD5] = (Opcode){ push_de, 1, 8, "PUSH DE" };
     regular_opcode_table[0xD6] = (Opcode){ sub_n, 2, 8, "SUB n" };
     regular_opcode_table[0xD7] = (Opcode){ rst_10h, 1, 16, "RST 10h" };
-    regular_opcode_table[0xD8] = (Opcode){ ret_c, 1, 20, "RET C" };
+    regular_opcode_table[0xD8] = (Opcode){ ret_c, 1, 8, "RET C" };
     regular_opcode_table[0xD9] = (Opcode){ reti, 1, 16, "RETI" };
     regular_opcode_table[0xDA] = (Opcode){ jp_c_nn, 3, 12, "JP C,nn" };
     regular_opcode_table[0xDB] = (Opcode){ unused_db, 1, 4, "DB" };

@@ -15,6 +15,7 @@
 const double FRAME_DURATION_MS = 1000.0 / 60.0;
 const int cyclesPerFrame = 4194304 / 60;
 int debug = 0;
+static unsigned long long instruction_counter = 0;
 
 int gameboy_init(GameBoy* gb, const char* rom_filename) {
     if (!gb) {
@@ -43,22 +44,48 @@ int gameboy_init(GameBoy* gb, const char* rom_filename) {
     return 0;
 }
 
+static int execute_and_get_cycles(GameBoy* gb, uint8_t opcode);
+
 uint8_t fetch_opcode(GameBoy* gb) {
     if(debug) LOGD("PC at: 0x%04X\n", gb->cpu.pc);
+    instruction_counter++;
+    if ((instruction_counter % 1000000ULL) == 0) {
+        printf("[TRACE] %llu instructions, PC=0x%04X, bank0=%u bank1=%u mode=%u\n",
+               instruction_counter,
+               gb->cpu.pc,
+               gb->mem.current_rom_bank0,
+               gb->mem.current_rom_bank,
+               gb->mem.banking_mode);
+    }
+    if (gb->cpu.pc == 0x064B && (instruction_counter % 100000ULL) == 0) {
+        printf("[PC064B] B=%02X C=%02X D=%02X E=%02X H=%02X L=%02X A=%02X SP=%04X\n",
+               gb->cpu.b, gb->cpu.c, gb->cpu.d, gb->cpu.e,
+               gb->cpu.h, gb->cpu.l, gb->cpu.a, gb->cpu.sp);
+    }
     return read_memory_byte(&gb->mem, gb->cpu.pc);
 }
 
 static int execute_and_get_cycles(GameBoy* gb, uint8_t opcode) {
     Opcode op;
+    uint8_t effective_opcode = opcode;
     if (opcode == 0xCB) {
-        opcode = read_memory_byte(&gb->mem, gb->cpu.pc + 1);
-        gb->cpu.pc++;
-        op = cb_opcode_table[opcode];
+        effective_opcode = read_memory_byte(&gb->mem, gb->cpu.pc + 1);
+        op = cb_opcode_table[effective_opcode];
     } else {
         op = regular_opcode_table[opcode];
     }
     
-    if(debug) printf("0x%02X  %s\n", opcode, op.mnemonic);
+    if (op.handler == NULL) {
+        fprintf(stderr,
+                "Unhandled opcode 0x%02X (prefix 0x%02X) at PC=0x%04X\n",
+                effective_opcode,
+                opcode,
+                gb->cpu.pc);
+        gb->running = 0;
+        return 0;
+    }
+
+    if(debug) printf("0x%02X  %s\n", effective_opcode, op.mnemonic);
     uint16_t old_pc = gb->cpu.pc;
     op.handler(&gb->mem, &gb->cpu);
 
@@ -113,6 +140,13 @@ void gameboy_run(GameBoy* gb) {
                 }
             }
             handle_interrupts(gb);
+            if (gb->cpu.halted) {
+                int opCycles = 4;
+                timer_update(&gb->cpu.timer, opCycles, &gb->cpu.IF);
+                ppu_step(&gb->ppu, opCycles);
+                frameCycles += opCycles;
+                continue;
+            }
             uint8_t opcode = fetch_opcode(gb);
             int opCycles = execute_and_get_cycles(gb, opcode);
             timer_update(&gb->cpu.timer, opCycles, &gb->cpu.IF);

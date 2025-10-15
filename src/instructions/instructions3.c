@@ -273,10 +273,11 @@ void ld_hl_l(Memory* mem, CPU* cpu) {
     write_memory_byte(mem, get_hl(cpu), cpu->l);
 }
 
-// // 0x76: HALT
-// void halt(Memory* mem, CPU* cpu) {
-//     cpu->halted = 1;
-// }
+// 0x76: HALT
+void halt(Memory* mem, CPU* cpu) {
+    (void)mem;
+    cpu->halted = 1;
+}
 
 // 0x77: LD (HL),A
 void ld_hl_a(Memory* mem, CPU* cpu) {

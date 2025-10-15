@@ -131,6 +131,7 @@ void ld_hl_d(Memory*, CPU*);
 void ld_hl_e(Memory*, CPU*);
 void ld_hl_h(Memory*, CPU*);
 void ld_hl_l(Memory*, CPU*);
+void halt(Memory*, CPU*);
 void ld_hl_a(Memory*, CPU*);
 void ld_a_b(Memory*, CPU*);
 void ld_a_c(Memory*, CPU*);

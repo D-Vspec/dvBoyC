@@ -124,7 +124,7 @@ void init_regular_opcode_table(void) {
     regular_opcode_table[0x73] = (Opcode){ ld_hl_e, 1, 8, "LD (HL),E" };
     regular_opcode_table[0x74] = (Opcode){ ld_hl_h, 1, 8, "LD (HL),H" };
     regular_opcode_table[0x75] = (Opcode){ ld_hl_l, 1, 8, "LD (HL),L" };
-    // 0x76 HALT is skipped
+    regular_opcode_table[0x76] = (Opcode){ halt, 1, 4, "HALT" };
     regular_opcode_table[0x77] = (Opcode){ ld_hl_a, 1, 8, "LD (HL),A" };
     regular_opcode_table[0x78] = (Opcode){ ld_a_b, 1, 4, "LD A,B" };
     regular_opcode_table[0x79] = (Opcode){ ld_a_c, 1, 4, "LD A,C" };

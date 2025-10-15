@@ -13,8 +13,13 @@ static void service_interrupt(GameBoy* gb, uint16_t vector, uint8_t bit_mask) {
 
 void handle_interrupts(GameBoy* gb) {
     CPU* cpu = &gb->cpu;
-    if (cpu->ime == 0) return;
     uint8_t pending = cpu->IF & cpu->IE & 0x1F;
+
+    if (pending) {
+        cpu->halted = 0;
+    }
+
+    if (cpu->ime == 0) return;
     if (!pending) return;
     if (pending & 0x01) { // VBlank
         service_interrupt(gb, 0x40, 0x01);

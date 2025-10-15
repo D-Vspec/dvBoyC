@@ -5,12 +5,95 @@
 #include <stdlib.h>
 #include <string.h>
 
+static int is_mbc1(const Memory* memory) {
+  switch (memory->cart_type) {
+    case 0x01: // MBC1
+    case 0x02: // MBC1+RAM
+    case 0x03: // MBC1+RAM+BATTERY
+      return 1;
+    default:
+      return 0;
+  }
+}
+
+static size_t ram_size_from_code(uint8_t code) {
+  switch (code) {
+    case 0x00: return 0;
+    case 0x01: return 0x800;   // 2KB
+    case 0x02: return 0x2000;  // 8KB
+    case 0x03: return 0x8000;  // 32KB (4 banks 8KB)
+    case 0x04: return 0x20000; // 128KB (16 banks)
+    case 0x05: return 0x10000; // 64KB (8 banks)
+    default:   return 0;
+  }
+}
+
+static void mbc1_update_banks(Memory* memory) {
+  static uint16_t prev_bank = 0xFFFF;
+  static uint16_t prev_bank0 = 0xFFFF;
+  if (memory->rom_bank_count == 0) {
+    memory->current_rom_bank = 0;
+    memory->current_rom_bank0 = 0;
+    memory->ram_bank = 0;
+    return;
+  }
+
+  uint16_t low = memory->rom_bank_low5 & 0x1F;
+  if (low == 0) {
+    low = 1;
+  }
+
+  uint16_t high = memory->rom_bank_high2 & 0x03;
+  uint16_t bank = low;
+  uint16_t bank0 = 0;
+
+  if (memory->banking_mode == 0) {
+    bank |= (high << 5);
+    memory->ram_bank = 0;
+  } else {
+    bank0 = (high << 5);
+    if (memory->ram_bank_count > 0) {
+      memory->ram_bank = high % memory->ram_bank_count;
+    } else {
+      memory->ram_bank = 0;
+    }
+  }
+
+  if (memory->rom_bank_count > 1) {
+    bank %= memory->rom_bank_count;
+    if (bank == 0) {
+      bank = 1;
+    }
+  } else {
+    bank = 0;
+  }
+
+  if (memory->rom_bank_count > 0) {
+    bank0 %= memory->rom_bank_count;
+  } else {
+    bank0 = 0;
+  }
+
+  memory->current_rom_bank = bank;
+  memory->current_rom_bank0 = bank0;
+
+  if (bank != prev_bank || bank0 != prev_bank0) {
+    printf("[MBC1] bank0=%u bank1=%u mode=%u low=%u high=%u\n",
+           memory->current_rom_bank0, memory->current_rom_bank,
+           memory->banking_mode, memory->rom_bank_low5, memory->rom_bank_high2);
+    prev_bank = bank;
+    prev_bank0 = bank0;
+  }
+}
+
 void memory_init(Memory* RAM, Timer* timer, uint8_t* IF, uint8_t* IE){
-  memset(RAM->data, 0, sizeof(RAM->data));
+  memset(RAM, 0, sizeof(*RAM));
   RAM->timer = timer;
   RAM->IF = IF;
   RAM->IE = IE;
   RAM->ppu = NULL;
+  RAM->rom_bank_low5 = 1;
+  RAM->current_rom_bank = 1;
   printf("Initialized empty RAM\n");
 }
 
@@ -19,44 +102,148 @@ void memory_set_ppu(Memory* RAM, PPU* ppu) {
 }
 
 int load_rom(Memory* RAM, const char* filename) {
-    FILE* file = fopen(filename, "rb");
-    if (!file) {
-        printf("Error: Could not open ROM file %s\n", filename);
-        return 0;
-    }
-    
-    fseek(file, 0, SEEK_END);
-    long file_size = ftell(file);
-    fseek(file, 0, SEEK_SET);
-    
-    if (file_size > 0x8000) {
-        printf("Warning: ROM size %ld bytes exceeds 32KB, truncating\n", file_size);
-        file_size = 0x8000;
-    }
-    
-    size_t bytes_read = fread(&RAM->data[0x0000], 1, file_size, file);
+  FILE* file = fopen(filename, "rb");
+  if (!file) {
+    printf("Error: Could not open ROM file %s\n", filename);
+    return 0;
+  }
+
+  fseek(file, 0, SEEK_END);
+  long file_size = ftell(file);
+  fseek(file, 0, SEEK_SET);
+
+  if (file_size <= 0) {
+    printf("Error: ROM file %s is empty\n", filename);
     fclose(file);
-    
-    if (bytes_read != file_size) {
-        printf("Error: Could not read ROM file completely\n");
-        return 0;
+    return 0;
+  }
+
+  uint8_t* rom_buffer = (uint8_t*)malloc((size_t)file_size);
+  if (!rom_buffer) {
+    printf("Error: Out of memory allocating %ld bytes for ROM\n", file_size);
+    fclose(file);
+    return 0;
+  }
+
+  size_t bytes_read = fread(rom_buffer, 1, (size_t)file_size, file);
+  fclose(file);
+
+  if (bytes_read != (size_t)file_size) {
+    printf("Error: Could not read ROM file completely\n");
+    free(rom_buffer);
+    return 0;
+  }
+
+  if (RAM->rom_data) {
+    free(RAM->rom_data);
+  }
+  RAM->rom_data = rom_buffer;
+  RAM->rom_size = bytes_read;
+
+  RAM->cart_type = (bytes_read > 0x0147) ? RAM->rom_data[0x0147] : 0x00;
+
+  size_t rom_banks = (bytes_read + 0x3FFF) / 0x4000;
+  if (rom_banks == 0) {
+    rom_banks = 1;
+  }
+  RAM->rom_bank_count = (uint16_t)rom_banks;
+  RAM->rom_bank_low5 = 1;
+  RAM->rom_bank_high2 = 0;
+  RAM->banking_mode = 0;
+  RAM->ram_enabled = 0;
+  RAM->ram_bank = 0;
+
+  uint8_t ram_size_code = (bytes_read > 0x0149) ? RAM->rom_data[0x0149] : 0x00;
+  RAM->ram_size = ram_size_from_code(ram_size_code);
+
+  if (RAM->ext_ram) {
+    free(RAM->ext_ram);
+    RAM->ext_ram = NULL;
+  }
+
+  if (RAM->ram_size > 0) {
+    RAM->ext_ram = (uint8_t*)calloc(1, RAM->ram_size);
+    if (!RAM->ext_ram) {
+      printf("Warning: Failed to allocate %zu bytes for cartridge RAM\n", RAM->ram_size);
+      RAM->ram_size = 0;
     }
-    
-    printf("Loaded ROM: %s (%ld bytes) into address 0x0000-0x%04X\n", 
-           filename, file_size, (unsigned int)(file_size - 1));
-    
-    printf("ROM Title: ");
-    for (int i = 0x0134; i < 0x0143; i++) {
-        if (RAM->data[i] != 0) {
-            printf("%c", RAM->data[i]);
-        }
+  }
+
+  if (RAM->ram_size == 0) {
+    RAM->ram_bank_count = 0;
+  } else if (RAM->ram_size <= 0x800) {
+    RAM->ram_bank_count = 1;
+  } else {
+    RAM->ram_bank_count = (uint8_t)(RAM->ram_size / 0x2000); // 8KB per bank
+  }
+
+  mbc1_update_banks(RAM);
+
+  // Mirror the initially mapped banks into the unified memory array for convenience/debugging.
+  size_t copy_bank0 = bytes_read > 0x4000 ? 0x4000 : bytes_read;
+  memcpy(&RAM->data[0x0000], RAM->rom_data, copy_bank0);
+
+  size_t copy_bank1 = 0;
+  if (bytes_read > 0x4000) {
+    copy_bank1 = bytes_read - 0x4000;
+    if (copy_bank1 > 0x4000) {
+      copy_bank1 = 0x4000;
     }
-    printf("\n");
-    
-    return 1;
+    memcpy(&RAM->data[0x4000], RAM->rom_data + 0x4000, copy_bank1);
+  }
+
+  printf("Loaded ROM: %s (%zu bytes, %u banks)\n", filename, bytes_read, RAM->rom_bank_count);
+  printf("Cartridge type: 0x%02X%s\n", RAM->cart_type, is_mbc1(RAM) ? " (MBC1)" : "");
+  if (RAM->ram_size > 0) {
+    printf("External RAM: %zu bytes (%u banks)\n", RAM->ram_size, RAM->ram_bank_count ? RAM->ram_bank_count : 1);
+  }
+
+  printf("ROM Title: ");
+  for (int i = 0x0134; i < 0x0143 && i < (int)bytes_read; i++) {
+    uint8_t ch = RAM->rom_data[i];
+    if (ch >= 32 && ch <= 126) {
+      putchar((char)ch);
+    }
+  }
+  printf("\n");
+
+  return 1;
 }
 
 uint8_t read_memory_byte(Memory* RAM, uint16_t address){
+  if (address < 0x4000 && RAM->rom_data) {
+    size_t bank = RAM->current_rom_bank0;
+    size_t offset = (size_t)address + (bank * 0x4000);
+    if (offset < RAM->rom_size) {
+      return RAM->rom_data[offset];
+    }
+    return 0xFF;
+  } else if (address >= 0x4000 && address < 0x8000 && RAM->rom_data) {
+    size_t bank = RAM->current_rom_bank;
+    size_t offset = (size_t)(address - 0x4000) + (bank * 0x4000);
+    if (offset < RAM->rom_size) {
+      return RAM->rom_data[offset];
+    }
+    return 0xFF;
+  }
+
+  if (address >= 0xA000 && address <= 0xBFFF) {
+    if (RAM->ext_ram && RAM->ram_size > 0 && RAM->ram_enabled) {
+      size_t relative = (size_t)(address - 0xA000);
+      if (RAM->ram_size <= 0x800) {
+        // 2KB RAM repeats in this range
+        relative %= RAM->ram_size;
+        return RAM->ext_ram[relative];
+      }
+      size_t bank_offset = (size_t)RAM->ram_bank * 0x2000;
+      size_t offset = bank_offset + relative;
+      if (offset < RAM->ram_size) {
+        return RAM->ext_ram[offset];
+      }
+    }
+    return 0xFF;
+  }
+
   // Timer registers
   if (address == 0xFF04) { // DIV upper 8 bits
     return (uint8_t)((RAM->timer->div >> 8) & 0xFF);
@@ -80,6 +267,62 @@ uint8_t read_memory_byte(Memory* RAM, uint16_t address){
 
 void write_memory_byte(Memory* RAM, uint16_t address, uint8_t value){
   static int vram_log_count = 0;
+
+  if (address < 0x8000) {
+    if (is_mbc1(RAM)) {
+      if (address <= 0x1FFF) {
+        RAM->ram_enabled = ((value & 0x0F) == 0x0A);
+      } else if (address <= 0x3FFF) {
+        RAM->rom_bank_low5 = value & 0x1F;
+        if (RAM->rom_bank_low5 == 0) {
+          RAM->rom_bank_low5 = 1;
+        }
+        mbc1_update_banks(RAM);
+      } else if (address <= 0x5FFF) {
+        RAM->rom_bank_high2 = value & 0x03;
+        mbc1_update_banks(RAM);
+      } else { // 0x6000-0x7FFF
+        RAM->banking_mode = value & 0x01;
+        mbc1_update_banks(RAM);
+      }
+    }
+    // Writes to ROM area are ignored on ROM-only cartridges.
+    return;
+  }
+
+  if (address >= 0xA000 && address <= 0xBFFF) {
+    if (RAM->ext_ram && RAM->ram_size > 0 && RAM->ram_enabled) {
+      size_t relative = (size_t)(address - 0xA000);
+      if (RAM->ram_size <= 0x800) {
+        relative %= RAM->ram_size;
+        RAM->ext_ram[relative] = value;
+      } else {
+        size_t bank_offset = (size_t)RAM->ram_bank * 0x2000;
+        size_t offset = bank_offset + relative;
+        if (offset < RAM->ram_size) {
+          RAM->ext_ram[offset] = value;
+        }
+      }
+    }
+    return;
+  }
+
+  if (address == 0xFF01) { // Serial transfer data
+    RAM->data[address] = value;
+    return;
+  }
+
+  if (address == 0xFF02) { // Serial transfer control
+    RAM->data[address] = value;
+    if ((value & 0x81) == 0x81) { // internal clock transfer start
+      uint8_t out = RAM->data[0xFF01];
+      putchar(out);
+      fflush(stdout);
+      RAM->data[address] = 0; // mark transfer complete
+    }
+    return;
+  }
+
   if (address == 0xFF04) { // DIV reset
     RAM->timer->div = 0; // reset divider
     RAM->timer->div_counter = 0;

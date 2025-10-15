@@ -79,6 +79,7 @@ uint8_t read_memory_byte(Memory* RAM, uint16_t address){
 }
 
 void write_memory_byte(Memory* RAM, uint16_t address, uint8_t value){
+  static int vram_log_count = 0;
   if (address == 0xFF04) { // DIV reset
     RAM->timer->div = 0; // reset divider
     RAM->timer->div_counter = 0;
@@ -110,6 +111,11 @@ void write_memory_byte(Memory* RAM, uint16_t address, uint8_t value){
   if (RAM->ppu && address >= 0xFF40 && address <= 0xFF4B) {
     ppu_write_io(RAM->ppu, address, value);
     return;
+  }
+
+  if (address >= 0x8000 && address <= 0x9FFF && vram_log_count < 20) {
+    printf("VRAM write %04X <- %02X\n", address, value);
+    vram_log_count++;
   }
 
   RAM->data[address] = value;

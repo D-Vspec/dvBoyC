@@ -13,6 +13,9 @@ dvBoyC is a work-in-progress Game Boy emulator that aims to accurately emulate t
 - **Basic ROM loading** - Support for 32kB ROMs
 
 ## Building
+### Dependencies
+- SDL2 development libraries (e.g. `libsdl2-dev` on Debian/Ubuntu)
+
 ```bash
 # Clone the repository
 git clone https://github.com/yourusername/dvBoyC.git
@@ -29,6 +32,8 @@ make
 ```bash
 ./main path/to/rom.gb
 ```
+
+The emulator opens an SDL2 window at 4× scale (640×576). Press <kbd>Esc</kbd> or close the window to exit.
 
 ## Architecture
 The emulator is structured around the main Game Boy components:

@@ -260,7 +260,7 @@ void rla(Memory* mem, CPU* cpu) {
 
 void jr_s8(Memory* mem, CPU* cpu) {
     int8_t offset = (int8_t)read_memory_byte(mem, cpu->pc + 1);
-    cpu->pc += offset;
+    cpu->pc += offset + 2;
 }
 
 void stop(Memory* mem, CPU* cpu) {

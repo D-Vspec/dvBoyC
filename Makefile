@@ -1,6 +1,9 @@
 # Compiler and flags
 CC = gcc
-CFLAGS = -Wall -Wextra -Iinclude
+SDL_CFLAGS := $(shell sdl2-config --cflags)
+SDL_LIBS := $(shell sdl2-config --libs)
+CFLAGS = -Wall -Wextra -Iinclude $(SDL_CFLAGS)
+LDFLAGS = $(SDL_LIBS)
 
 # Directories
 SRC_DIR = src
@@ -33,7 +36,7 @@ all: $(BIN)
 
 # Link object files into final binary
 $(BIN): $(ALL_OBJS)
-	$(CC) $(CFLAGS) -o $@ $^
+	$(CC) $(CFLAGS) -o $@ $^ $(LDFLAGS)
 
 # Compile source files into object files (main directory)
 $(OBJ_DIR)/%.o: $(SRC_DIR)/%.c | $(OBJ_DIR)

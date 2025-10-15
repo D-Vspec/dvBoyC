@@ -5,15 +5,18 @@
 #include "flags.h"
 #include "memory.h"
 #include "instructions.h"
+#include "ppu.h"
 
 typedef struct {
     CPU cpu;
     Memory mem;
 
+    PPU ppu;
+
     uint8_t running;
 } GameBoy;
 
-void gameboy_init(GameBoy* gb, const char* rom_filename);
+int gameboy_init(GameBoy* gb, const char* rom_filename);
 void gameboy_run(GameBoy* gb);
 
 #endif

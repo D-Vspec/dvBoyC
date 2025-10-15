@@ -9,7 +9,9 @@ int main(int argc, char* argv[]) {
   }
 
   GameBoy gb;
-  gameboy_init(&gb, argv[1]);
+  if (gameboy_init(&gb, argv[1]) != 0) {
+    return 1;
+  }
   gameboy_run(&gb);
   return 0;
 }

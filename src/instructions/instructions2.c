@@ -107,7 +107,7 @@ void jr_nz_s8(Memory* mem, CPU* cpu) {
     int8_t offset = (int8_t)read_memory_byte(mem, cpu->pc + 1);
     
     if (!(cpu->f & FLAG_Z)) {
-        cpu->pc += offset;
+        cpu->pc += offset + 2;
         cpu->cycles += 4; // Add 4 cycles if branch taken
     }
 }
@@ -213,7 +213,7 @@ void jr_z_s8(Memory* mem, CPU* cpu) {
     int8_t offset = (int8_t)read_memory_byte(mem, cpu->pc + 1);
     
     if (cpu->f & FLAG_Z) {
-        cpu->pc += offset;
+        cpu->pc += offset + 2;
         cpu->cycles += 4; // Add 4 cycles if branch taken
     }
 }
@@ -313,7 +313,7 @@ void jr_nc_s8(Memory* mem, CPU* cpu) {
     int8_t offset = (int8_t)read_memory_byte(mem, cpu->pc + 1);
     
     if (!(cpu->f & FLAG_C)) {
-        cpu->pc += offset;
+        cpu->pc += offset + 2;
         cpu->cycles += 4; // Add 4 cycles if branch taken
     }
 }
@@ -401,7 +401,7 @@ void jr_c_s8(Memory* mem, CPU* cpu) {
     int8_t offset = (int8_t)read_memory_byte(mem, cpu->pc + 1);
     
     if (cpu->f & FLAG_C) {
-        cpu->pc += offset;
+        cpu->pc += offset + 2;
         cpu->cycles += 4; // Add 4 cycles if branch taken
     }
 }

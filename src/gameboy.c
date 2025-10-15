@@ -16,12 +16,31 @@ const double FRAME_DURATION_MS = 1000.0 / 60.0;
 const int cyclesPerFrame = 4194304 / 60;
 int debug = 0;
 
-void gameboy_init(GameBoy* gb, const char* rom_filename) {
+int gameboy_init(GameBoy* gb, const char* rom_filename) {
+    if (!gb) {
+        return 1;
+    }
+
     cpu_init(&gb->cpu);
     memory_init(&gb->mem, &gb->cpu.timer, &gb->cpu.IF, &gb->cpu.IE);
-    load_rom(&gb->mem, rom_filename);
+
+    if (!load_rom(&gb->mem, rom_filename)) {
+        fprintf(stderr, "Failed to load ROM %s\n", rom_filename);
+        return 1;
+    }
+
+    if (!ppu_init(&gb->ppu, &gb->mem)) {
+        fprintf(stderr, "Failed to initialize PPU\n");
+        return 1;
+    }
+
+    memory_set_ppu(&gb->mem, &gb->ppu);
+
     init_regular_opcode_table();
     init_cb_opcode_table();
+
+    gb->running = 1;
+    return 0;
 }
 
 uint8_t fetch_opcode(GameBoy* gb) {
@@ -86,7 +105,7 @@ void gameboy_run(GameBoy* gb) {
 
         if(debug) LOGD("Starting new frame %d\n", frameCount + 1);
 
-        while (frameCycles < cyclesPerFrame) {
+        while (frameCycles < cyclesPerFrame && gb->running) {
             if (gb->cpu.ime_enable_pending) {
                 gb->cpu.ime_enable_pending--;
                 if (gb->cpu.ime_enable_pending == 0) {
@@ -97,10 +116,17 @@ void gameboy_run(GameBoy* gb) {
             uint8_t opcode = fetch_opcode(gb);
             int opCycles = execute_and_get_cycles(gb, opcode);
             timer_update(&gb->cpu.timer, opCycles, &gb->cpu.IF);
+            ppu_step(&gb->ppu, opCycles);
             frameCycles += opCycles;
         }
 
         frameCount++;
+
+        if (ppu_frame_ready(&gb->ppu)) {
+            ppu_present(&gb->ppu);
+        }
+
+        ppu_poll_events(&gb->ppu, &gb->running);
 
         clock_gettime(CLOCK_MONOTONIC, &current_ts);
         frame_time_ns = timespec_diff_ns(&frame_start_ts, &current_ts);
@@ -123,4 +149,6 @@ void gameboy_run(GameBoy* gb) {
             time_last_checkpoint_ts = time_fin_ts;
         }
     }
+
+    ppu_destroy(&gb->ppu);
 }

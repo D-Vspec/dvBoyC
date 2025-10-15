@@ -61,8 +61,9 @@ void add_sp_s8(Memory* mem, CPU* cpu) {
     uint16_t result = sp + s8;
     clear_flag(cpu, FLAG_Z);
     clear_flag(cpu, FLAG_N);
-    (((sp & 0xF) + (s8 & 0xF)) > 0xF) ? set_flag(cpu, FLAG_H) : clear_flag(cpu, FLAG_H);
-    (((sp & 0xFF) + (s8 & 0xFF)) > 0xFF) ? set_flag(cpu, FLAG_C) : clear_flag(cpu, FLAG_C);
+    uint8_t offset = (uint8_t)s8;
+    (((sp & 0x0F) + (offset & 0x0F)) > 0x0F) ? set_flag(cpu, FLAG_H) : clear_flag(cpu, FLAG_H);
+    (((sp & 0xFF) + offset) > 0xFF) ? set_flag(cpu, FLAG_C) : clear_flag(cpu, FLAG_C);
     cpu->sp = result;
     cpu->pc += 2;
 }
@@ -115,7 +116,7 @@ void ldh_a_a8(Memory* mem, CPU* cpu) {
 
 // 0xF1: POP AF
 void pop_af(Memory* mem, CPU* cpu) {
-    cpu->f = read_memory_byte(mem, cpu->sp);
+    cpu->f = read_memory_byte(mem, cpu->sp) & 0xF0;
     cpu->a = read_memory_byte(mem, cpu->sp + 1);
     cpu->sp += 2;
 }
@@ -139,7 +140,7 @@ void unused_f4(Memory* mem, CPU* cpu) { /* Unused opcode */ }
 // 0xF5: PUSH AF
 void push_af(Memory* mem, CPU* cpu) {
     cpu->sp -= 2;
-    write_memory_byte(mem, cpu->sp, cpu->f);
+    write_memory_byte(mem, cpu->sp, cpu->f & 0xF0);
     write_memory_byte(mem, cpu->sp + 1, cpu->a);
 }
 
@@ -166,12 +167,12 @@ void ld_hl_sp_s8(Memory* mem, CPU* cpu) {
     int8_t s8 = (int8_t)read_memory_byte(mem, cpu->pc + 1);
     uint16_t sp = cpu->sp;
     uint16_t result = sp + s8;
+    uint16_t signed_offset = (uint16_t)(int16_t)s8;
     clear_flag(cpu, FLAG_Z);
     clear_flag(cpu, FLAG_N);
-    (((sp & 0xF) + (s8 & 0xF)) > 0xF) ? set_flag(cpu, FLAG_H) : clear_flag(cpu, FLAG_H);
-    (((sp & 0xFF) + (s8 & 0xFF)) > 0xFF) ? set_flag(cpu, FLAG_C) : clear_flag(cpu, FLAG_C);
-    cpu->h = (result >> 8) & 0xFF;
-    cpu->l = result & 0xFF;
+    ((sp ^ result ^ signed_offset) & 0x10) ? set_flag(cpu, FLAG_H) : clear_flag(cpu, FLAG_H);
+    ((sp ^ result ^ signed_offset) & 0x100) ? set_flag(cpu, FLAG_C) : clear_flag(cpu, FLAG_C);
+    set_hl(cpu, result);
     cpu->pc += 2;
 }
 

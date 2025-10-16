@@ -22,7 +22,7 @@ void init_regular_opcode_table(void) {
     regular_opcode_table[0x0D] = (Opcode){ dec_c, 1, 4, "DEC C" };
     regular_opcode_table[0x0E] = (Opcode){ ld_c_d8, 2, 8, "LD C,d8" };
     regular_opcode_table[0x0F] = (Opcode){ rrca, 1, 4, "RRCA" };
-    regular_opcode_table[0x10] = (Opcode){ stop, 3, 12, "LD DE,d16" };
+    regular_opcode_table[0x10] = (Opcode){ stop, 2, 4, "STOP" };
     regular_opcode_table[0x11] = (Opcode){ ld_de_d16, 3, 12, "LD DE,d16" };
     regular_opcode_table[0x12] = (Opcode){ ld_de_a, 1, 8, "LD (DE),A" };
     regular_opcode_table[0x13] = (Opcode){ inc_de, 1, 8, "INC DE" };
@@ -205,9 +205,9 @@ void init_regular_opcode_table(void) {
     regular_opcode_table[0xC0] = (Opcode){ ret_nz, 1, 8, "RET NZ" };
     regular_opcode_table[0xC1] = (Opcode){ pop_bc, 1, 12, "POP BC" };
     regular_opcode_table[0xC2] = (Opcode){ jp_nz_nn, 3, 12, "JP NZ,nn" };
-    regular_opcode_table[0xC3] = (Opcode){ jp_nn, 3, 12, "JP nn" };
+    regular_opcode_table[0xC3] = (Opcode){ jp_nn, 3, 16, "JP nn" };
     regular_opcode_table[0xC4] = (Opcode){ call_nz_nn, 3, 12, "CALL NZ,nn" };
-    regular_opcode_table[0xC5] = (Opcode){ push_bc, 1, 8, "PUSH BC" };
+    regular_opcode_table[0xC5] = (Opcode){ push_bc, 1, 16, "PUSH BC" };
     regular_opcode_table[0xC6] = (Opcode){ add_a_n, 2, 8, "ADD A,n" };
     regular_opcode_table[0xC7] = (Opcode){ rst_00h, 1, 16, "RST 00h" };
     regular_opcode_table[0xC8] = (Opcode){ ret_z, 1, 8, "RET Z" };
@@ -215,7 +215,7 @@ void init_regular_opcode_table(void) {
     regular_opcode_table[0xCA] = (Opcode){ jp_z_nn, 3, 12, "JP Z,nn" };
     regular_opcode_table[0xCB] = (Opcode){ prefix_cb, 1, 4, "PREFIX CB" };
     regular_opcode_table[0xCC] = (Opcode){ call_z_nn, 3, 12, "CALL Z,nn" };
-    regular_opcode_table[0xCD] = (Opcode){ call_nn, 3, 12, "CALL nn" };
+    regular_opcode_table[0xCD] = (Opcode){ call_nn, 3, 24, "CALL nn" };
     regular_opcode_table[0xCE] = (Opcode){ adc_a_n, 2, 8, "ADC A,n" };
     regular_opcode_table[0xCF] = (Opcode){ rst_08h, 1, 16, "RST 08h" };
     regular_opcode_table[0xD0] = (Opcode){ ret_nc, 1, 8, "RET NC" };
@@ -223,7 +223,7 @@ void init_regular_opcode_table(void) {
     regular_opcode_table[0xD2] = (Opcode){ jp_nc_nn, 3, 12, "JP NC,nn" };
     regular_opcode_table[0xD3] = (Opcode){ unused_d3, 1, 4, "D3" };
     regular_opcode_table[0xD4] = (Opcode){ call_nc_nn, 3, 12, "CALL NC,nn" };
-    regular_opcode_table[0xD5] = (Opcode){ push_de, 1, 8, "PUSH DE" };
+    regular_opcode_table[0xD5] = (Opcode){ push_de, 1, 16, "PUSH DE" };
     regular_opcode_table[0xD6] = (Opcode){ sub_n, 2, 8, "SUB n" };
     regular_opcode_table[0xD7] = (Opcode){ rst_10h, 1, 16, "RST 10h" };
     regular_opcode_table[0xD8] = (Opcode){ ret_c, 1, 8, "RET C" };
@@ -239,7 +239,7 @@ void init_regular_opcode_table(void) {
     regular_opcode_table[0xE2] = (Opcode){ ld__c_a, 1, 8, "LD (C),A" };
     regular_opcode_table[0xE3] = (Opcode){ unused_e3, 1, 4, "E3" };
     regular_opcode_table[0xE4] = (Opcode){ unused_e4, 1, 4, "E4" };
-    regular_opcode_table[0xE5] = (Opcode){ push_hl, 1, 8, "PUSH HL" };
+    regular_opcode_table[0xE5] = (Opcode){ push_hl, 1, 16, "PUSH HL" };
     regular_opcode_table[0xE6] = (Opcode){ and_n, 2, 8, "AND n" };
     regular_opcode_table[0xE7] = (Opcode){ rst_20h, 1, 16, "RST 20h" };
     regular_opcode_table[0xE8] = (Opcode){ add_sp_s8, 2, 16, "ADD SP,s8" };
@@ -255,7 +255,7 @@ void init_regular_opcode_table(void) {
     regular_opcode_table[0xF2] = (Opcode){ ld_a__c, 1, 8, "LD A,(C)" };
     regular_opcode_table[0xF3] = (Opcode){ di, 1, 4, "DI" };
     regular_opcode_table[0xF4] = (Opcode){ unused_f4, 1, 4, "F4" };
-    regular_opcode_table[0xF5] = (Opcode){ push_af, 1, 8, "PUSH AF" };
+    regular_opcode_table[0xF5] = (Opcode){ push_af, 1, 16, "PUSH AF" };
     regular_opcode_table[0xF6] = (Opcode){ or_n, 2, 8, "OR n" };
     regular_opcode_table[0xF7] = (Opcode){ rst_30h, 1, 16, "RST 30h" };
     regular_opcode_table[0xF8] = (Opcode){ ld_hl_sp_s8, 2, 12, "LD HL,SP+s8" };

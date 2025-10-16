@@ -161,12 +161,12 @@ void gameboy_run(GameBoy* gb) {
                     printf("[DEBUG] Trace budget exhausted, disabling trace\n");
                 }
             }
-            if (gb_trigger_debug && debug == 0) {
-                debug = 1;
-                debug_budget = 200;
-                printf("\n[DEBUG] Triggered trace for test %02d\n", gb_trigger_debug);
-                gb_trigger_debug = 0;
-            }
+            // if (gb_trigger_debug && debug == 0) {
+            //     debug = 1;
+            //     debug_budget = 200;
+            //     printf("\n[DEBUG] Triggered trace for test %02d\n", gb_trigger_debug);
+            //     gb_trigger_debug = 0;
+            // }
             timer_update(&gb->cpu.timer, opCycles, &gb->cpu.IF);
             ppu_step(&gb->ppu, opCycles);
             frameCycles += opCycles;

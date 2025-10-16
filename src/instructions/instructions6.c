@@ -180,6 +180,7 @@ void jp_nc_nn(Memory* mem, CPU* cpu) {
     uint16_t addr = read_memory_word(mem, cpu->pc + 1);
     if (!(cpu->f & FLAG_C)) {
         cpu->pc = addr;
+        cpu->cycles += 4;
     } else {
         cpu->pc += 3;
     }
@@ -195,6 +196,7 @@ void call_nc_nn(Memory* mem, CPU* cpu) {
         cpu->sp -= 2;
         write_memory_word(mem, cpu->sp, cpu->pc + 3);
         cpu->pc = addr;
+        cpu->cycles += 12;
     } else {
         cpu->pc += 3;
     }
@@ -239,6 +241,7 @@ void ret_c(Memory* mem, CPU* cpu) {
         uint16_t addr = read_memory_word(mem, cpu->sp);
         cpu->sp += 2;
         cpu->pc = addr;
+        cpu->cycles += 12;
     }
 }
 
@@ -255,6 +258,7 @@ void jp_c_nn(Memory* mem, CPU* cpu) {
     uint16_t addr = read_memory_word(mem, cpu->pc + 1);
     if (cpu->f & FLAG_C) {
         cpu->pc = addr;
+        cpu->cycles += 4;
     } else {
         cpu->pc += 3;
     }
@@ -270,6 +274,7 @@ void call_c_nn(Memory* mem, CPU* cpu) {
         cpu->sp -= 2;
         write_memory_word(mem, cpu->sp, cpu->pc + 3);
         cpu->pc = addr;
+        cpu->cycles += 12;
     } else {
         cpu->pc += 3;
     }

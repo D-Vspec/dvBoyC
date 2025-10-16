@@ -38,6 +38,16 @@ int gameboy_init(GameBoy* gb, const char* rom_filename) {
     } else {
         gb->cpu.cgb_mode = 0;
     }
+    if (gb->cpu.cgb_mode) {
+        gb->cpu.a = 0x11;
+        gb->cpu.f = 0x80;
+        gb->cpu.b = 0x00;
+        gb->cpu.c = 0x00;
+        gb->cpu.d = 0x00;
+        gb->cpu.e = 0x08;
+        gb->cpu.h = 0x00;
+        gb->cpu.l = 0x7C;
+    }
     gb->cpu.double_speed = 0;
     gb->cpu.key1 = gb->cpu.cgb_mode ? 0x00 : 0x7E; // Bits 1-6 read as 1 on CGB, treat DMG as key1 unavailable
 
@@ -164,13 +174,17 @@ void gameboy_run(GameBoy* gb) {
             }
             int interrupt_cycles = handle_interrupts(gb);
             if (interrupt_cycles) {
-                int advance_cycles = interrupt_cycles >> gb->cpu.double_speed;
-                if (gb->cpu.double_speed && advance_cycles == 0) {
-                    advance_cycles = 1;
+                int system_cycles = interrupt_cycles;
+                if (gb->cpu.double_speed) {
+                    system_cycles >>= 1;
+                    if (system_cycles == 0) {
+                        system_cycles = 1;
+                    }
                 }
-                timer_update(&gb->cpu.timer, (uint16_t)advance_cycles, &gb->cpu.IF);
-                ppu_step(&gb->ppu, advance_cycles);
-                frameCycles += advance_cycles;
+                timer_update(&gb->cpu.timer, (uint16_t)interrupt_cycles, &gb->cpu.IF);
+                memory_apu_step(&gb->mem, (uint16_t)system_cycles);
+                ppu_step(&gb->ppu, system_cycles);
+                frameCycles += system_cycles;
 
                 if (frameCycles >= cyclesPerFrame) {
                     break;
@@ -178,13 +192,17 @@ void gameboy_run(GameBoy* gb) {
             }
             if (gb->cpu.halted) {
                 int opCycles = 4;
-                int advance_cycles = opCycles >> gb->cpu.double_speed;
-                if (gb->cpu.double_speed && advance_cycles == 0) {
-                    advance_cycles = 1;
+                int system_cycles = opCycles;
+                if (gb->cpu.double_speed) {
+                    system_cycles >>= 1;
+                    if (system_cycles == 0) {
+                        system_cycles = 1;
+                    }
                 }
-                timer_update(&gb->cpu.timer, (uint16_t)advance_cycles, &gb->cpu.IF);
-                ppu_step(&gb->ppu, advance_cycles);
-                frameCycles += advance_cycles;
+                timer_update(&gb->cpu.timer, (uint16_t)opCycles, &gb->cpu.IF);
+                memory_apu_step(&gb->mem, (uint16_t)system_cycles);
+                ppu_step(&gb->ppu, system_cycles);
+                frameCycles += system_cycles;
                 continue;
             }
             uint8_t opcode = fetch_opcode(gb);
@@ -202,13 +220,17 @@ void gameboy_run(GameBoy* gb) {
                 printf("\n[DEBUG] Triggered trace for test %02d\n", gb_trigger_debug);
                 gb_trigger_debug = 0;
             }
-            int advance_cycles = opCycles >> gb->cpu.double_speed;
-            if (gb->cpu.double_speed && advance_cycles == 0) {
-                advance_cycles = 1;
+            int system_cycles = opCycles;
+            if (gb->cpu.double_speed) {
+                system_cycles >>= 1;
+                if (system_cycles == 0) {
+                    system_cycles = 1;
+                }
             }
-            timer_update(&gb->cpu.timer, (uint16_t)advance_cycles, &gb->cpu.IF);
-            ppu_step(&gb->ppu, advance_cycles);
-            frameCycles += advance_cycles;
+            timer_update(&gb->cpu.timer, (uint16_t)opCycles, &gb->cpu.IF);
+            memory_apu_step(&gb->mem, (uint16_t)system_cycles);
+            ppu_step(&gb->ppu, system_cycles);
+            frameCycles += system_cycles;
         }
 
         frameCount++;

@@ -32,6 +32,10 @@ typedef struct Memory {
   uint8_t ram_bank_count;
   uint8_t* ext_ram;
   size_t ram_size;
+
+  uint8_t apu_power;
+  int32_t apu_ch1_cycles;
+  int32_t apu_ch2_cycles;
 } Memory;
 
 // Initialize memory and set pointers to CPU so reads/writes can map registers
@@ -42,6 +46,7 @@ void write_memory_byte(Memory* RAM, uint16_t address, uint8_t value);
 uint16_t read_memory_word(Memory* RAM, uint16_t address);
 void write_memory_word(Memory* RAM, uint16_t address, uint16_t value);
 int load_rom(Memory* memory, const char* filename);
+void memory_apu_step(Memory* RAM, uint16_t cycles);
 
 extern int gb_current_test;
 extern int gb_trigger_debug;

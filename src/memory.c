@@ -10,6 +10,9 @@
 int gb_current_test = 0;
 int gb_trigger_debug = 0;
 
+static const int32_t APU_CH1_LENGTH_CYCLES = 20480;
+static const int32_t APU_CH2_LENGTH_CYCLES = 512;
+
 static int is_mbc1(const Memory* memory) {
   switch (memory->cart_type) {
     case 0x01: // MBC1
@@ -100,6 +103,10 @@ void memory_init(Memory* RAM, CPU* cpu){
   RAM->ppu = NULL;
   RAM->rom_bank_low5 = 1;
   RAM->current_rom_bank = 1;
+  RAM->apu_power = 1;
+  RAM->apu_ch1_cycles = 0;
+  RAM->apu_ch2_cycles = 0;
+  RAM->data[0xFF26] = 0x80;
   printf("Initialized empty RAM\n");
 }
 
@@ -259,6 +266,18 @@ uint8_t read_memory_byte(Memory* RAM, uint16_t address){
     return RAM->timer->tma;
   } else if (address == 0xFF07) { // TAC (lower 3 bits relevant)
     return RAM->timer->tac | 0xF8; // upper bits always read as 1 on DMG
+  } else if (address == 0xFF26) { // NR52 - sound status
+    if (!RAM->apu_power) {
+      return 0x00;
+    }
+    uint8_t status = 0x70 | 0x80;
+    if (RAM->apu_ch1_cycles > 0) {
+      status |= 0x01;
+    }
+    if (RAM->apu_ch2_cycles > 0) {
+      status |= 0x02;
+    }
+    return status;
   } else if (address == 0xFF0F) { // IF
     return *(RAM->IF) | 0xE0; // upper 3 bits set
   } else if (address == 0xFFFF) { // IE
@@ -401,6 +420,34 @@ void write_memory_byte(Memory* RAM, uint16_t address, uint8_t value){
   } else if (address == 0xFF07) { // TAC
     timer_set_tac(RAM->timer, value, RAM->IF);
     return;
+  } else if (address == 0xFF14) { // NR14 - channel 1 trigger
+    RAM->data[address] = value;
+    if (RAM->apu_power) {
+      if (value & 0x80) {
+        RAM->apu_ch1_cycles = APU_CH1_LENGTH_CYCLES;
+      } else if ((value & 0x40) == 0) {
+        RAM->apu_ch1_cycles = 0;
+      }
+    }
+    return;
+  } else if (address == 0xFF19) { // NR24 - channel 2 trigger
+    RAM->data[address] = value;
+    if (RAM->apu_power) {
+      if (value & 0x80) {
+        RAM->apu_ch2_cycles = APU_CH2_LENGTH_CYCLES;
+      } else if ((value & 0x40) == 0) {
+        RAM->apu_ch2_cycles = 0;
+      }
+    }
+    return;
+  } else if (address == 0xFF26) { // NR52 - sound power/status
+    RAM->apu_power = (value & 0x80) ? 1 : 0;
+    if (!RAM->apu_power) {
+      RAM->apu_ch1_cycles = 0;
+      RAM->apu_ch2_cycles = 0;
+    }
+    RAM->data[address] = value & 0x80;
+    return;
   } else if (address == 0xFF0F) { // IF
     *(RAM->IF) = value & 0x1F; // only lower 5 bits used
     return;
@@ -432,6 +479,25 @@ void write_memory_byte(Memory* RAM, uint16_t address, uint8_t value){
   }
 
   RAM->data[address] = value;
+}
+
+void memory_apu_step(Memory* RAM, uint16_t cycles) {
+  if (!RAM || !RAM->apu_power || cycles == 0) {
+    return;
+  }
+  int32_t delta = (int32_t)cycles;
+  if (RAM->apu_ch1_cycles > 0) {
+    RAM->apu_ch1_cycles -= delta;
+    if (RAM->apu_ch1_cycles < 0) {
+      RAM->apu_ch1_cycles = 0;
+    }
+  }
+  if (RAM->apu_ch2_cycles > 0) {
+    RAM->apu_ch2_cycles -= delta;
+    if (RAM->apu_ch2_cycles < 0) {
+      RAM->apu_ch2_cycles = 0;
+    }
+  }
 }
 
 uint16_t read_memory_word(Memory* RAM, uint16_t address){

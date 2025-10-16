@@ -86,7 +86,7 @@ void init_cb_opcode_table(void) {
     cb_opcode_table[0x43] = (Opcode){ cb_bit_0_e, 2, 8, "BIT 0,E" };
     cb_opcode_table[0x44] = (Opcode){ cb_bit_0_h, 2, 8, "BIT 0,H" };
     cb_opcode_table[0x45] = (Opcode){ cb_bit_0_l, 2, 8, "BIT 0,L" };
-    cb_opcode_table[0x46] = (Opcode){ cb_bit_0_hlm, 2, 16, "BIT 0,(HL)" };
+    cb_opcode_table[0x46] = (Opcode){ cb_bit_0_hlm, 2, 12, "BIT 0,(HL)" };
     cb_opcode_table[0x47] = (Opcode){ cb_bit_0_a, 2, 8, "BIT 0,A" };
     // 0x48-0x4F: BIT 1,r
     cb_opcode_table[0x48] = (Opcode){ cb_bit_1_b, 2, 8, "BIT 1,B" };
@@ -95,7 +95,7 @@ void init_cb_opcode_table(void) {
     cb_opcode_table[0x4B] = (Opcode){ cb_bit_1_e, 2, 8, "BIT 1,E" };
     cb_opcode_table[0x4C] = (Opcode){ cb_bit_1_h, 2, 8, "BIT 1,H" };
     cb_opcode_table[0x4D] = (Opcode){ cb_bit_1_l, 2, 8, "BIT 1,L" };
-    cb_opcode_table[0x4E] = (Opcode){ cb_bit_1_hlm, 2, 16, "BIT 1,(HL)" };
+    cb_opcode_table[0x4E] = (Opcode){ cb_bit_1_hlm, 2, 12, "BIT 1,(HL)" };
     cb_opcode_table[0x4F] = (Opcode){ cb_bit_1_a, 2, 8, "BIT 1,A" };
     // 0x50-0x57: BIT 2,r
     cb_opcode_table[0x50] = (Opcode){ cb_bit_2_b, 2, 8, "BIT 2,B" };
@@ -104,7 +104,7 @@ void init_cb_opcode_table(void) {
     cb_opcode_table[0x53] = (Opcode){ cb_bit_2_e, 2, 8, "BIT 2,E" };
     cb_opcode_table[0x54] = (Opcode){ cb_bit_2_h, 2, 8, "BIT 2,H" };
     cb_opcode_table[0x55] = (Opcode){ cb_bit_2_l, 2, 8, "BIT 2,L" };
-    cb_opcode_table[0x56] = (Opcode){ cb_bit_2_hlm, 2, 16, "BIT 2,(HL)" };
+    cb_opcode_table[0x56] = (Opcode){ cb_bit_2_hlm, 2, 12, "BIT 2,(HL)" };
     cb_opcode_table[0x57] = (Opcode){ cb_bit_2_a, 2, 8, "BIT 2,A" };
     // 0x58-0x5F: BIT 3,r
     cb_opcode_table[0x58] = (Opcode){ cb_bit_3_b, 2, 8, "BIT 3,B" };
@@ -113,7 +113,7 @@ void init_cb_opcode_table(void) {
     cb_opcode_table[0x5B] = (Opcode){ cb_bit_3_e, 2, 8, "BIT 3,E" };
     cb_opcode_table[0x5C] = (Opcode){ cb_bit_3_h, 2, 8, "BIT 3,H" };
     cb_opcode_table[0x5D] = (Opcode){ cb_bit_3_l, 2, 8, "BIT 3,L" };
-    cb_opcode_table[0x5E] = (Opcode){ cb_bit_3_hlm, 2, 16, "BIT 3,(HL)" };
+    cb_opcode_table[0x5E] = (Opcode){ cb_bit_3_hlm, 2, 12, "BIT 3,(HL)" };
     cb_opcode_table[0x5F] = (Opcode){ cb_bit_3_a, 2, 8, "BIT 3,A" };
     // 0x60-0x67: BIT 4,r
     cb_opcode_table[0x60] = (Opcode){ cb_bit_4_b, 2, 8, "BIT 4,B" };
@@ -122,7 +122,7 @@ void init_cb_opcode_table(void) {
     cb_opcode_table[0x63] = (Opcode){ cb_bit_4_e, 2, 8, "BIT 4,E" };
     cb_opcode_table[0x64] = (Opcode){ cb_bit_4_h, 2, 8, "BIT 4,H" };
     cb_opcode_table[0x65] = (Opcode){ cb_bit_4_l, 2, 8, "BIT 4,L" };
-    cb_opcode_table[0x66] = (Opcode){ cb_bit_4_hlm, 2, 16, "BIT 4,(HL)" };
+    cb_opcode_table[0x66] = (Opcode){ cb_bit_4_hlm, 2, 12, "BIT 4,(HL)" };
     cb_opcode_table[0x67] = (Opcode){ cb_bit_4_a, 2, 8, "BIT 4,A" };
     // 0x68-0x6F: BIT 5,r
     cb_opcode_table[0x68] = (Opcode){ cb_bit_5_b, 2, 8, "BIT 5,B" };
@@ -131,7 +131,7 @@ void init_cb_opcode_table(void) {
     cb_opcode_table[0x6B] = (Opcode){ cb_bit_5_e, 2, 8, "BIT 5,E" };
     cb_opcode_table[0x6C] = (Opcode){ cb_bit_5_h, 2, 8, "BIT 5,H" };
     cb_opcode_table[0x6D] = (Opcode){ cb_bit_5_l, 2, 8, "BIT 5,L" };
-    cb_opcode_table[0x6E] = (Opcode){ cb_bit_5_hlm, 2, 16, "BIT 5,(HL)" };
+    cb_opcode_table[0x6E] = (Opcode){ cb_bit_5_hlm, 2, 12, "BIT 5,(HL)" };
     cb_opcode_table[0x6F] = (Opcode){ cb_bit_5_a, 2, 8, "BIT 5,A" };
     // 0x70-0x77: BIT 6,r
     cb_opcode_table[0x70] = (Opcode){ cb_bit_6_b, 2, 8, "BIT 6,B" };
@@ -140,7 +140,7 @@ void init_cb_opcode_table(void) {
     cb_opcode_table[0x73] = (Opcode){ cb_bit_6_e, 2, 8, "BIT 6,E" };
     cb_opcode_table[0x74] = (Opcode){ cb_bit_6_h, 2, 8, "BIT 6,H" };
     cb_opcode_table[0x75] = (Opcode){ cb_bit_6_l, 2, 8, "BIT 6,L" };
-    cb_opcode_table[0x76] = (Opcode){ cb_bit_6_hlm, 2, 16, "BIT 6,(HL)" };
+    cb_opcode_table[0x76] = (Opcode){ cb_bit_6_hlm, 2, 12, "BIT 6,(HL)" };
     cb_opcode_table[0x77] = (Opcode){ cb_bit_6_a, 2, 8, "BIT 6,A" };
     // 0x78-0x7F: BIT 7,r
     cb_opcode_table[0x78] = (Opcode){ cb_bit_7_b, 2, 8, "BIT 7,B" };
@@ -149,7 +149,7 @@ void init_cb_opcode_table(void) {
     cb_opcode_table[0x7B] = (Opcode){ cb_bit_7_e, 2, 8, "BIT 7,E" };
     cb_opcode_table[0x7C] = (Opcode){ cb_bit_7_h, 2, 8, "BIT 7,H" };
     cb_opcode_table[0x7D] = (Opcode){ cb_bit_7_l, 2, 8, "BIT 7,L" };
-    cb_opcode_table[0x7E] = (Opcode){ cb_bit_7_hlm, 2, 16, "BIT 7,(HL)" };
+    cb_opcode_table[0x7E] = (Opcode){ cb_bit_7_hlm, 2, 12, "BIT 7,(HL)" };
     cb_opcode_table[0x7F] = (Opcode){ cb_bit_7_a, 2, 8, "BIT 7,A" };
     // 0x80-0x87: RES 0,r
     cb_opcode_table[0x80] = (Opcode){ cb_res_0_b, 2, 8, "RES 0,B" };

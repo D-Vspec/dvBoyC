@@ -11,6 +11,8 @@ void ret_nz(Memory* mem, CPU* cpu) {
         cpu->sp += 2;
         cpu->pc = addr;
         cpu->cycles += 12;
+    } else {
+        cpu->pc += 1;
     }
 }
 
@@ -84,6 +86,8 @@ void ret_z(Memory* mem, CPU* cpu) {
         cpu->sp += 2;
         cpu->pc = addr;
         cpu->cycles += 12;
+    } else {
+        cpu->pc += 1;
     }
 }
 
@@ -165,6 +169,8 @@ void ret_nc(Memory* mem, CPU* cpu) {
         cpu->sp += 2;
         cpu->pc = addr;
         cpu->cycles += 12;
+    } else {
+        cpu->pc += 1;
     }
 }
 
@@ -242,6 +248,8 @@ void ret_c(Memory* mem, CPU* cpu) {
         cpu->sp += 2;
         cpu->pc = addr;
         cpu->cycles += 12;
+    } else {
+        cpu->pc += 1;
     }
 }
 

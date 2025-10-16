@@ -259,12 +259,17 @@ void init_regular_opcode_table(void) {
     regular_opcode_table[0xF6] = (Opcode){ or_n, 2, 8, "OR n" };
     regular_opcode_table[0xF7] = (Opcode){ rst_30h, 1, 16, "RST 30h" };
     regular_opcode_table[0xF8] = (Opcode){ ld_hl_sp_s8, 2, 12, "LD HL,SP+s8" };
-    regular_opcode_table[0xF9] = (Opcode){ ld_sp_hl, 1, 4, "LD SP,HL" };
+    regular_opcode_table[0xF9] = (Opcode){ ld_sp_hl, 1, 8, "LD SP,HL" };
     regular_opcode_table[0xFA] = (Opcode){ ld_a_a16, 3, 16, "LD A,(a16)" };
     regular_opcode_table[0xFB] = (Opcode){ ei, 1, 4, "EI" };
     regular_opcode_table[0xFC] = (Opcode){ unused_fc, 1, 4, "FC" };
     regular_opcode_table[0xFD] = (Opcode){ unused_fd, 1, 4, "FD" };
     regular_opcode_table[0xFE] = (Opcode){ cp_n, 2, 8, "CP n" };
     regular_opcode_table[0xFF] = (Opcode){ rst_38h, 1, 16, "RST 38h" };
+
+    printf("[INIT] opcode 0x00 cycles=%u\n", regular_opcode_table[0x00].cycles);
+    printf("[INIT] opcode 0x01 cycles=%u\n", regular_opcode_table[0x01].cycles);
+    printf("[INIT] opcode 0x08 cycles=%u\n", regular_opcode_table[0x08].cycles);
+    printf("[INIT] opcode 0x20 cycles=%u\n", regular_opcode_table[0x20].cycles);
 }
 

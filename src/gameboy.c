@@ -101,6 +101,15 @@ static int execute_and_get_cycles(GameBoy* gb, uint8_t opcode) {
         debug = 1;
     }
 
+    extern int gb_current_test;
+    if (instruction_counter < 50 && gb_current_test == 0) {
+        printf("[CYCLE TRACE] opcode 0x%02X total cycles=%u (base=%u extra=%u)\n",
+               opcode,
+               (unsigned)(op.cycles + gb->cpu.cycles),
+               op.cycles,
+               gb->cpu.cycles);
+    }
+
     return op.cycles + gb->cpu.cycles;
 }
 
@@ -161,12 +170,12 @@ void gameboy_run(GameBoy* gb) {
                     printf("[DEBUG] Trace budget exhausted, disabling trace\n");
                 }
             }
-            // if (gb_trigger_debug && debug == 0) {
-            //     debug = 1;
-            //     debug_budget = 200;
-            //     printf("\n[DEBUG] Triggered trace for test %02d\n", gb_trigger_debug);
-            //     gb_trigger_debug = 0;
-            // }
+            if (gb_trigger_debug && debug == 0) {
+                debug = 1;
+                debug_budget = 200;
+                printf("\n[DEBUG] Triggered trace for test %02d\n", gb_trigger_debug);
+                gb_trigger_debug = 0;
+            }
             timer_update(&gb->cpu.timer, opCycles, &gb->cpu.IF);
             ppu_step(&gb->ppu, opCycles);
             frameCycles += opCycles;

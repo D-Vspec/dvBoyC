@@ -375,17 +375,16 @@ void write_memory_byte(Memory* RAM, uint16_t address, uint8_t value){
   }
 
   if (address == 0xFF04) { // DIV reset
-    RAM->timer->div = 0; // reset divider
-    RAM->timer->div_counter = 0;
+    timer_reset_div(RAM->timer, RAM->IF);
     return;
   } else if (address == 0xFF05) { // TIMA
-    RAM->timer->tima = value;
+    timer_write_tima(RAM->timer, value);
     return;
   } else if (address == 0xFF06) { // TMA
-    RAM->timer->tma = value;
+    timer_write_tma(RAM->timer, value);
     return;
   } else if (address == 0xFF07) { // TAC
-    RAM->timer->tac = value & 0x07; // only lower 3 bits
+    timer_set_tac(RAM->timer, value, RAM->IF);
     return;
   } else if (address == 0xFF0F) { // IF
     *(RAM->IF) = value & 0x1F; // only lower 5 bits used

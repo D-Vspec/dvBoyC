@@ -50,6 +50,9 @@ void cpu_init(CPU* cpu) {
     cpu->halted = 0;
     cpu->IF = 0;
     cpu->IE = 0;
+    cpu->cgb_mode = 0;
+    cpu->double_speed = 0;
+    cpu->key1 = 0x00;
     timer_init(&cpu->timer);
 
     printf("CPU initialized\n");

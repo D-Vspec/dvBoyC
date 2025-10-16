@@ -4,7 +4,7 @@
 #include <stdint.h>
 #include "timer.h"
 
-typedef struct {
+typedef struct CPU {
     uint8_t a;
     uint8_t f;
     uint8_t b;
@@ -25,6 +25,9 @@ typedef struct {
     Timer timer;
     uint8_t IF;          
     uint8_t IE;          // Interrupt Enable register (0xFFFF)
+    uint8_t cgb_mode;    // 1 if running in CGB-compatible mode
+    uint8_t double_speed;// 1 when CPU is in double-speed mode
+    uint8_t key1;        // KEY1 register (prepare speed switch/current speed flag)
 } CPU;
 
 uint16_t get_af(CPU* cpu);

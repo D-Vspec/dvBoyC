@@ -11,5 +11,8 @@ main
 *.txt
 roms/
 
+# logs
+*.log
+
 #LSP Stuff
 compile_commands.json

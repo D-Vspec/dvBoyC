@@ -6,6 +6,7 @@
 #include "timer.h" // Add timer.h for Timer struct
 
 struct PPU;
+struct CPU;
 
 typedef struct Memory {
   uint8_t data[0x10000];
@@ -13,6 +14,7 @@ typedef struct Memory {
   uint8_t* IF; // Interrupt Flag register (0xFF0F)
   uint8_t* IE; // Interrupt Enable register (0xFFFF)
   struct PPU* ppu;
+  struct CPU* cpu; // back-reference to parent CPU (for CGB-specific registers)
 
   uint8_t* rom_data;
   size_t rom_size;
@@ -32,8 +34,8 @@ typedef struct Memory {
   size_t ram_size;
 } Memory;
 
-// Initialize memory and set pointers to timer + IF so reads/writes can map registers
-void memory_init(Memory* RAM, Timer* timer, uint8_t* IF, uint8_t* IE);
+// Initialize memory and set pointers to CPU so reads/writes can map registers
+void memory_init(Memory* RAM, struct CPU* cpu);
 void memory_set_ppu(Memory* RAM, struct PPU* ppu);
 uint8_t read_memory_byte(Memory* RAM, uint16_t address);
 void write_memory_byte(Memory* RAM, uint16_t address, uint8_t value);

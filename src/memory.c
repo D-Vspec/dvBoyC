@@ -1,4 +1,5 @@
 #include "memory.h"
+#include "cpu.h"
 #include "ppu.h"
 #include <stdio.h>
 #include <stdint.h>
@@ -90,11 +91,12 @@ static void mbc1_update_banks(Memory* memory) {
   }
 }
 
-void memory_init(Memory* RAM, Timer* timer, uint8_t* IF, uint8_t* IE){
+void memory_init(Memory* RAM, CPU* cpu){
   memset(RAM, 0, sizeof(*RAM));
-  RAM->timer = timer;
-  RAM->IF = IF;
-  RAM->IE = IE;
+  RAM->cpu = cpu;
+  RAM->timer = &cpu->timer;
+  RAM->IF = &cpu->IF;
+  RAM->IE = &cpu->IE;
   RAM->ppu = NULL;
   RAM->rom_bank_low5 = 1;
   RAM->current_rom_bank = 1;
@@ -261,6 +263,19 @@ uint8_t read_memory_byte(Memory* RAM, uint16_t address){
     return *(RAM->IF) | 0xE0; // upper 3 bits set
   } else if (address == 0xFFFF) { // IE
     return *(RAM->IE) | 0xE0; // upper 3 bits set
+  } else if (address == 0xFF4D) { // KEY1
+    if (!RAM->cpu) {
+      return 0xFF;
+    }
+    if (!RAM->cpu->cgb_mode) {
+      return 0xFF;
+    }
+    uint8_t value = 0x7E; // bits 1-6 read as 1 on CGB
+    if (RAM->cpu->double_speed) {
+      value |= 0x80;
+    }
+    value |= (RAM->cpu->key1 & 0x01);
+    return value;
   }
   if (RAM->ppu && address >= 0xFF40 && address <= 0xFF4B) {
     return ppu_read_io(RAM->ppu, address);
@@ -391,6 +406,11 @@ void write_memory_byte(Memory* RAM, uint16_t address, uint8_t value){
     return;
   } else if (address == 0xFFFF) { // IE
     *(RAM->IE) = value & 0x1F;
+    return;
+  } else if (address == 0xFF4D) { // KEY1
+    if (RAM->cpu && RAM->cpu->cgb_mode) {
+      RAM->cpu->key1 = (RAM->cpu->key1 & 0x80) | (value & 0x01);
+    }
     return;
   } else if (address == 0xFF46) { // DMA transfer to OAM
     uint16_t source = (uint16_t)value << 8;

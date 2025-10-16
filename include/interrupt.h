@@ -4,6 +4,6 @@
 #include <stdint.h>
 #include "gameboy.h"
 
-void handle_interrupts(GameBoy* gb);
+int handle_interrupts(GameBoy* gb);
 
 #endif // INTERRUPT_H

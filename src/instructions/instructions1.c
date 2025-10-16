@@ -264,8 +264,19 @@ void jr_s8(Memory* mem, CPU* cpu) {
 }
 
 void stop(Memory* mem, CPU* cpu) {
-    // STOP instruction (0x10): Halts CPU and LCD until a button is pressed.
-    // On real hardware, STOP also switches speed if key1 is set, but for most emulators:
-    // cpu->stopped = 1; // You may need to define this flag in your CPU struct if not present.
-    // Optionally, handle speed switch or other STOP-specific behavior here.
+    (void)mem;
+    cpu->pc += 2;
+
+    if (cpu->cgb_mode && (cpu->key1 & 0x01)) {
+        cpu->double_speed ^= 0x01;
+        if (cpu->double_speed) {
+            cpu->key1 |= 0x80;
+        } else {
+            cpu->key1 &= ~0x80;
+        }
+        cpu->key1 &= ~0x01; // clear prepare bit after switch
+        cpu->halted = 0;
+    } else {
+        cpu->halted = 1;
+    }
 }

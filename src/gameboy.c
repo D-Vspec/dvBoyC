@@ -25,12 +25,21 @@ int gameboy_init(GameBoy* gb, const char* rom_filename) {
     }
 
     cpu_init(&gb->cpu);
-    memory_init(&gb->mem, &gb->cpu.timer, &gb->cpu.IF, &gb->cpu.IE);
+    memory_init(&gb->mem, &gb->cpu);
 
     if (!load_rom(&gb->mem, rom_filename)) {
         fprintf(stderr, "Failed to load ROM %s\n", rom_filename);
         return 1;
     }
+
+    if (gb->mem.rom_data && gb->mem.rom_size > 0x0143) {
+        uint8_t cgb_flag = gb->mem.rom_data[0x0143];
+        gb->cpu.cgb_mode = (cgb_flag & 0x80) != 0;
+    } else {
+        gb->cpu.cgb_mode = 0;
+    }
+    gb->cpu.double_speed = 0;
+    gb->cpu.key1 = gb->cpu.cgb_mode ? 0x00 : 0x7E; // Bits 1-6 read as 1 on CGB, treat DMG as key1 unavailable
 
     if (!ppu_init(&gb->ppu, &gb->mem)) {
         fprintf(stderr, "Failed to initialize PPU\n");
@@ -153,12 +162,29 @@ void gameboy_run(GameBoy* gb) {
                     gb->cpu.ime = 1;
                 }
             }
-            handle_interrupts(gb);
+            int interrupt_cycles = handle_interrupts(gb);
+            if (interrupt_cycles) {
+                int advance_cycles = interrupt_cycles >> gb->cpu.double_speed;
+                if (gb->cpu.double_speed && advance_cycles == 0) {
+                    advance_cycles = 1;
+                }
+                timer_update(&gb->cpu.timer, (uint16_t)advance_cycles, &gb->cpu.IF);
+                ppu_step(&gb->ppu, advance_cycles);
+                frameCycles += advance_cycles;
+
+                if (frameCycles >= cyclesPerFrame) {
+                    break;
+                }
+            }
             if (gb->cpu.halted) {
                 int opCycles = 4;
-                timer_update(&gb->cpu.timer, opCycles, &gb->cpu.IF);
-                ppu_step(&gb->ppu, opCycles);
-                frameCycles += opCycles;
+                int advance_cycles = opCycles >> gb->cpu.double_speed;
+                if (gb->cpu.double_speed && advance_cycles == 0) {
+                    advance_cycles = 1;
+                }
+                timer_update(&gb->cpu.timer, (uint16_t)advance_cycles, &gb->cpu.IF);
+                ppu_step(&gb->ppu, advance_cycles);
+                frameCycles += advance_cycles;
                 continue;
             }
             uint8_t opcode = fetch_opcode(gb);
@@ -176,9 +202,13 @@ void gameboy_run(GameBoy* gb) {
                 printf("\n[DEBUG] Triggered trace for test %02d\n", gb_trigger_debug);
                 gb_trigger_debug = 0;
             }
-            timer_update(&gb->cpu.timer, opCycles, &gb->cpu.IF);
-            ppu_step(&gb->ppu, opCycles);
-            frameCycles += opCycles;
+            int advance_cycles = opCycles >> gb->cpu.double_speed;
+            if (gb->cpu.double_speed && advance_cycles == 0) {
+                advance_cycles = 1;
+            }
+            timer_update(&gb->cpu.timer, (uint16_t)advance_cycles, &gb->cpu.IF);
+            ppu_step(&gb->ppu, advance_cycles);
+            frameCycles += advance_cycles;
         }
 
         frameCount++;
